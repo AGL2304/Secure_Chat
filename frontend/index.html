@@ -84,73 +84,326 @@
 <div class="scan-beam"></div>
 
 <!-- ╔══════════════════════════════════════════════════╗ -->
-<!-- ║                  AUTH SCREEN                     ║ -->
+<!-- ║         SHARED AUTH/HOME DECORATION              ║ -->
 <!-- ╚══════════════════════════════════════════════════╝ -->
-<div id="authScreen" class="flex-1 flex items-center justify-center hex-bg min-h-screen relative">
+<div id="sharedDecor" class="hidden">
+  <div class="fixed top-4 left-4 text-t-muted text-xs opacity-40 pointer-events-none z-0">SYS:SECURE_COMM_v1.3</div>
+  <div class="fixed top-4 right-4 text-t-muted text-xs opacity-40 pointer-events-none z-0" id="authClock"></div>
+  <div class="fixed bottom-4 left-4 text-t-muted text-xs opacity-40 pointer-events-none z-0">CRYPTO:ECDH_P256+AES256GCM</div>
+  <div class="fixed bottom-4 right-4 text-t-muted text-xs opacity-40 pointer-events-none z-0">STATUS:READY</div>
+</div>
 
-  <div class="fixed top-4 left-4 text-t-muted text-xs opacity-40">SYS:SECURE_COMM_v1.2</div>
-  <div class="fixed top-4 right-4 text-t-muted text-xs opacity-40" id="authClock"></div>
-  <div class="fixed bottom-4 left-4 text-t-muted text-xs opacity-40">CRYPTO:ECDH_P256+AES256GCM</div>
-  <div class="fixed bottom-4 right-4 text-t-muted text-xs opacity-40">STATUS:READY</div>
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                  HOME / LANDING                  ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="viewHome" class="hidden flex-col min-h-screen hex-bg overflow-y-auto relative">
 
-  <div class="w-full max-w-md px-4 animate-slideup">
-    <div class="text-center mb-10">
-      <div class="inline-flex items-center gap-3 mb-4">
-        <div class="w-11 h-11 border border-t-green/30 flex items-center justify-center text-xl clip-hex bg-t-panel">🔐</div>
-        <span class="font-display font-extrabold text-3xl tracking-tight">Secure<span class="text-t-green">Chat</span></span>
+  <!-- Topbar -->
+  <header class="flex items-center justify-between px-6 sm:px-10 py-5 relative z-10">
+    <a href="#home" onclick="navigate('home'); return false;" class="flex items-center gap-3 group">
+      <div class="w-9 h-9 border border-t-green/30 flex items-center justify-center text-base clip-hex bg-t-panel group-hover:border-t-green/60 transition-colors">🔐</div>
+      <span class="font-display font-extrabold text-xl tracking-tight">Secure<span class="text-t-green">Chat</span></span>
+    </a>
+    <nav class="flex items-center gap-2 sm:gap-3 text-xs font-mono">
+      <a href="#login" onclick="navigate('login'); return false;"
+        class="text-t-faint hover:text-t-text px-3 py-2 transition-colors tracking-widest uppercase">Connexion</a>
+      <a href="#register" onclick="navigate('register'); return false;"
+        class="bg-t-green/10 border border-t-green/40 text-t-green px-4 py-2 tracking-widest uppercase
+               hover:bg-t-green/20 hover:border-t-green/70 hover:shadow-[0_0_12px_rgba(0,255,135,0.15)]
+               transition-all duration-200">▶ S'inscrire</a>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section class="flex-1 flex items-center justify-center px-6 py-12 relative">
+    <div class="max-w-4xl text-center animate-slideup relative z-10">
+      <div class="inline-flex items-center gap-2 mb-6 text-xs font-mono text-t-faint tracking-widest uppercase border border-t-border px-3 py-1.5 bg-t-surface">
+        <span class="w-1.5 h-1.5 bg-t-green rounded-full animate-pulseg"></span>
+        zero-knowledge · open-source · audité
       </div>
-      <div class="text-t-faint text-xs tracking-widest uppercase mb-2">End-to-End Encrypted Messaging</div>
-      <div class="flex items-center justify-center gap-2 text-t-muted text-xs">
-        <span class="w-1.5 h-1.5 bg-t-green rounded-full animate-pulseg inline-block"></span>
-        ECDH P-256 · AES-256-GCM · JWT
+      <h1 class="font-display font-extrabold text-5xl sm:text-7xl tracking-tight mb-6 leading-[1.05]">
+        Messagerie<br>
+        <span class="bg-gradient-to-r from-t-green via-t-blue to-t-green bg-clip-text text-transparent">end-to-end</span>
+        chiffrée
+      </h1>
+      <p class="text-t-faint text-base sm:text-lg font-mono max-w-2xl mx-auto mb-10 leading-relaxed">
+        Tes messages sont chiffrés <span class="text-t-green">dans ton navigateur</span> avant
+        d'atteindre le serveur. Personne — pas même nous — ne peut les lire.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 items-center justify-center mb-12">
+        <a href="#register" onclick="navigate('register'); return false;"
+          class="w-full sm:w-auto bg-t-green/15 border border-t-green/50 text-t-green text-sm font-mono px-8 py-4 tracking-widest uppercase
+                 hover:bg-t-green/25 hover:border-t-green hover:shadow-[0_0_20px_rgba(0,255,135,0.2)]
+                 transition-all duration-200 active:scale-[0.98]">
+          ▶ Créer un compte gratuit
+        </a>
+        <a href="#login" onclick="navigate('login'); return false;"
+          class="w-full sm:w-auto border border-t-border text-t-faint text-sm font-mono px-8 py-4 tracking-widest uppercase
+                 hover:border-t-muted hover:text-t-text transition-all duration-200">
+          J'ai déjà un compte
+        </a>
+      </div>
+      <div class="text-t-muted text-xs font-mono">
+        <span class="text-t-green">$</span> Aucune carte bancaire · Aucune installation · Tout dans le navigateur
       </div>
     </div>
+  </section>
 
-    <div class="border border-t-border bg-t-surface p-8 relative clip-card">
+  <!-- Features grid -->
+  <section class="px-6 sm:px-10 pb-16 relative z-10">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Feature 1 -->
+      <div class="border border-t-border bg-t-surface p-6 clip-card relative group hover:border-t-green/40 transition-all duration-200">
+        <div class="absolute top-0 right-0 w-3 h-3 border-t border-r border-t-green/30 group-hover:border-t-green/60 transition-colors"></div>
+        <div class="text-3xl mb-3">🔐</div>
+        <div class="font-display font-bold text-base mb-2 text-t-text">Chiffrement E2E</div>
+        <div class="text-xs font-mono text-t-faint leading-relaxed">
+          ECDH P-256 pour l'échange de clés, AES-256-GCM pour les messages. Standard crypto militaire.
+        </div>
+      </div>
+      <!-- Feature 2 -->
+      <div class="border border-t-border bg-t-surface p-6 clip-card relative group hover:border-t-green/40 transition-all duration-200">
+        <div class="absolute top-0 right-0 w-3 h-3 border-t border-r border-t-green/30 group-hover:border-t-green/60 transition-colors"></div>
+        <div class="text-3xl mb-3">🕶️</div>
+        <div class="font-display font-bold text-base mb-2 text-t-text">Zero-knowledge</div>
+        <div class="text-xs font-mono text-t-faint leading-relaxed">
+          Ta clé privée ne quitte jamais ton navigateur. Le serveur stocke uniquement les ciphertext.
+        </div>
+      </div>
+      <!-- Feature 3 -->
+      <div class="border border-t-border bg-t-surface p-6 clip-card relative group hover:border-t-green/40 transition-all duration-200">
+        <div class="absolute top-0 right-0 w-3 h-3 border-t border-r border-t-green/30 group-hover:border-t-green/60 transition-colors"></div>
+        <div class="text-3xl mb-3">⚡</div>
+        <div class="font-display font-bold text-base mb-2 text-t-text">Temps réel</div>
+        <div class="text-xs font-mono text-t-faint leading-relaxed">
+          WebSocket persistant, indicateur de frappe, accusés de réception, présence en ligne.
+        </div>
+      </div>
+      <!-- Feature 4 -->
+      <div class="border border-t-border bg-t-surface p-6 clip-card relative group hover:border-t-green/40 transition-all duration-200">
+        <div class="absolute top-0 right-0 w-3 h-3 border-t border-r border-t-green/30 group-hover:border-t-green/60 transition-colors"></div>
+        <div class="text-3xl mb-3">🎙️</div>
+        <div class="font-display font-bold text-base mb-2 text-t-text">Médias riches</div>
+        <div class="text-xs font-mono text-t-faint leading-relaxed">
+          Images compressées, notes vocales, emojis — tout chiffré côté client avant l'envoi.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tech stack ribbon -->
+  <section class="px-6 sm:px-10 pb-10 relative z-10">
+    <div class="max-w-6xl mx-auto border-t border-t-border pt-8">
+      <div class="text-t-faint text-[10px] uppercase tracking-widest font-mono mb-3 text-center">Stack technique</div>
+      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs font-mono text-t-muted">
+        <span class="hover:text-t-green transition-colors">FastAPI</span>
+        <span class="text-t-border">·</span>
+        <span class="hover:text-t-green transition-colors">SQLAlchemy</span>
+        <span class="text-t-border">·</span>
+        <span class="hover:text-t-green transition-colors">Vite</span>
+        <span class="text-t-border">·</span>
+        <span class="hover:text-t-green transition-colors">Tailwind</span>
+        <span class="text-t-border">·</span>
+        <span class="hover:text-t-green transition-colors">Web Crypto API</span>
+        <span class="text-t-border">·</span>
+        <span class="hover:text-t-green transition-colors">JWT + bcrypt</span>
+        <span class="text-t-border">·</span>
+        <span class="hover:text-t-green transition-colors">Docker</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="px-6 sm:px-10 py-6 border-t border-t-border text-center text-t-muted text-xs font-mono relative z-10">
+    <span class="text-t-green">$</span> SecureChat v1.3.0 · La clé privée ne quitte jamais ce navigateur
+  </footer>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                    LOGIN PAGE                    ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="viewLogin" class="hidden flex-1 items-center justify-center hex-bg min-h-screen relative px-4 py-8">
+  <div class="w-full max-w-md animate-slideup">
+    <!-- Back link -->
+    <a href="#home" onclick="navigate('home'); return false;"
+       class="inline-flex items-center gap-1 text-t-faint hover:text-t-green text-xs font-mono mb-6 transition-colors">
+      ← Retour
+    </a>
+
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 border border-t-green/30 flex items-center justify-center text-lg clip-hex bg-t-panel">🔐</div>
+        <span class="font-display font-extrabold text-2xl tracking-tight">Secure<span class="text-t-green">Chat</span></span>
+      </div>
+      <h2 class="font-display text-xl text-t-text mt-4 mb-1">Bon retour parmi nous</h2>
+      <div class="text-t-faint text-xs font-mono">Connecte-toi pour reprendre tes conversations chiffrées</div>
+    </div>
+
+    <form id="loginForm" class="border border-t-border bg-t-surface p-7 relative clip-card" novalidate>
       <div class="absolute top-0 right-0 w-4 h-4 border-t border-r border-t-green/40"></div>
       <div class="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-t-green/40"></div>
 
-      <div class="flex items-center gap-2 mb-6 pb-4 border-b border-t-border">
+      <div class="flex items-center gap-2 mb-5 pb-4 border-b border-t-border">
         <div class="flex gap-1.5">
-          <div class="w-2.5 h-2.5 rounded-full bg-t-red/60"></div>
-          <div class="w-2.5 h-2.5 rounded-full bg-t-amber/60"></div>
-          <div class="w-2.5 h-2.5 rounded-full bg-t-green/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-red/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-amber/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-green/60"></div>
         </div>
-        <span class="text-t-faint text-xs ml-2">auth@secure-chat:~$</span>
-        <span class="text-t-green text-xs cursor">login</span>
+        <span class="text-t-faint text-xs ml-2">login@secure-chat:~$</span>
+        <span class="text-t-green text-xs cursor">authenticate</span>
       </div>
 
       <div class="space-y-4">
         <div>
-          <label class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>username</label>
-          <input id="authUsername" type="text" placeholder="alice" autocomplete="off"
-            class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 placeholder-t-muted/40 glow-input transition-all duration-200">
+          <label for="loginUsername" class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest">
+            <span class="text-t-green mr-1">$</span>username
+          </label>
+          <input id="loginUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"
+            placeholder="alice"
+            class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+          <div data-error-for="loginUsername" class="text-t-red text-[10px] font-mono mt-1 min-h-[14px]"></div>
         </div>
+
         <div>
-          <label class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>password</label>
-          <input id="authPassword" type="password" placeholder="••••••••••••"
-            onkeydown="if(event.key==='Enter') doLogin()"
-            class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 placeholder-t-muted/40 glow-input transition-all duration-200">
+          <label for="loginPassword" class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest">
+            <span class="text-t-green mr-1">$</span>password
+          </label>
+          <div class="relative">
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password"
+              placeholder="••••••••••••"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 pr-12 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+            <button type="button" data-toggle-password="loginPassword"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-t-muted text-xs font-mono hover:text-t-green transition-colors px-1"
+              aria-label="Afficher/masquer le mot de passe">👁</button>
+          </div>
+          <div data-error-for="loginPassword" class="text-t-red text-[10px] font-mono mt-1 min-h-[14px]"></div>
         </div>
 
-        <div id="authError" class="hidden text-xs px-3 py-2 border animate-fadein font-mono"></div>
+        <div id="loginFormError" class="hidden text-xs px-3 py-2 border animate-fadein font-mono"></div>
 
-        <div class="space-y-2 pt-2">
-          <button onclick="doLogin()"
-            class="w-full bg-t-green/10 border border-t-green/40 text-t-green text-sm font-mono py-3 px-4
-                   hover:bg-t-green/20 hover:border-t-green/70 transition-all duration-200
-                   hover:shadow-[0_0_12px_rgba(0,255,135,0.15)] active:scale-[0.99] tracking-widest uppercase">
-            ▶ Connexion
-          </button>
-          <button onclick="doRegister()"
-            class="w-full bg-transparent border border-t-border text-t-faint text-sm font-mono py-3 px-4
-                   hover:border-t-muted hover:text-t-text transition-all duration-200 tracking-widest uppercase">
-            + Créer un compte
-          </button>
-        </div>
+        <button type="submit" id="loginSubmit"
+          class="w-full bg-t-green/10 border border-t-green/40 text-t-green text-sm font-mono py-3 px-4
+                 hover:bg-t-green/20 hover:border-t-green/70 transition-all duration-200
+                 hover:shadow-[0_0_12px_rgba(0,255,135,0.15)] active:scale-[0.99] tracking-widest uppercase
+                 disabled:opacity-50 disabled:cursor-not-allowed">
+          <span data-btn-label>▶ Se connecter</span>
+          <span data-btn-spinner class="hidden">⏳ Connexion…</span>
+        </button>
       </div>
+
+      <div class="text-center text-t-faint text-xs font-mono mt-5 pt-4 border-t border-t-border">
+        Pas encore de compte ?
+        <a href="#register" onclick="navigate('register'); return false;"
+          class="text-t-green hover:underline ml-1">Créer un compte →</a>
+      </div>
+    </form>
+
+    <div class="mt-4 text-center text-t-muted text-xs opacity-50 font-mono">🔒 La clé privée ne quitte jamais ce navigateur</div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                  REGISTER PAGE                   ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="viewRegister" class="hidden flex-1 items-center justify-center hex-bg min-h-screen relative px-4 py-8">
+  <div class="w-full max-w-md animate-slideup">
+    <a href="#home" onclick="navigate('home'); return false;"
+       class="inline-flex items-center gap-1 text-t-faint hover:text-t-green text-xs font-mono mb-6 transition-colors">
+      ← Retour
+    </a>
+
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 border border-t-green/30 flex items-center justify-center text-lg clip-hex bg-t-panel">🔐</div>
+        <span class="font-display font-extrabold text-2xl tracking-tight">Secure<span class="text-t-green">Chat</span></span>
+      </div>
+      <h2 class="font-display text-xl text-t-text mt-4 mb-1">Rejoins le réseau chiffré</h2>
+      <div class="text-t-faint text-xs font-mono">Crée ton compte en 30 secondes — aucune info personnelle requise</div>
     </div>
-    <div class="mt-4 text-center text-t-muted text-xs opacity-40">La clé privée ne quitte jamais ce navigateur</div>
+
+    <form id="registerForm" class="border border-t-border bg-t-surface p-7 relative clip-card" novalidate>
+      <div class="absolute top-0 right-0 w-4 h-4 border-t border-r border-t-green/40"></div>
+      <div class="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-t-green/40"></div>
+
+      <div class="flex items-center gap-2 mb-5 pb-4 border-b border-t-border">
+        <div class="flex gap-1.5">
+          <div class="w-2 h-2 rounded-full bg-t-red/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-amber/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-green/60"></div>
+        </div>
+        <span class="text-t-faint text-xs ml-2">register@secure-chat:~$</span>
+        <span class="text-t-green text-xs cursor">create-account</span>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="regUsername" class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest">
+            <span class="text-t-green mr-1">$</span>username
+          </label>
+          <input id="regUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"
+            placeholder="ton_pseudo"
+            class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+          <div data-error-for="regUsername" class="text-t-red text-[10px] font-mono mt-1 min-h-[14px]"></div>
+          <div class="text-t-muted text-[10px] font-mono mt-0.5">3 à 50 caractères · lettres, chiffres, <code>_</code>, <code>.</code>, <code>-</code></div>
+        </div>
+
+        <div>
+          <label for="regPassword" class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest">
+            <span class="text-t-green mr-1">$</span>password
+          </label>
+          <div class="relative">
+            <input id="regPassword" name="password" type="password" autocomplete="new-password"
+              placeholder="minimum 6 caractères"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 pr-12 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+            <button type="button" data-toggle-password="regPassword"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-t-muted text-xs font-mono hover:text-t-green transition-colors px-1"
+              aria-label="Afficher/masquer le mot de passe">👁</button>
+          </div>
+          <!-- Password strength meter -->
+          <div class="mt-1.5 flex items-center gap-2">
+            <div class="flex-1 h-1 bg-t-border overflow-hidden">
+              <div id="pwStrengthBar" class="h-full w-0 bg-t-red/60 transition-all duration-200"></div>
+            </div>
+            <span id="pwStrengthLabel" class="text-[10px] font-mono text-t-muted w-16 text-right">—</span>
+          </div>
+          <div data-error-for="regPassword" class="text-t-red text-[10px] font-mono mt-1 min-h-[14px]"></div>
+        </div>
+
+        <div>
+          <label for="regPasswordConfirm" class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest">
+            <span class="text-t-green mr-1">$</span>confirm password
+          </label>
+          <div class="relative">
+            <input id="regPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password"
+              placeholder="retape le mot de passe"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 pr-12 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+            <button type="button" data-toggle-password="regPasswordConfirm"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-t-muted text-xs font-mono hover:text-t-green transition-colors px-1"
+              aria-label="Afficher/masquer le mot de passe">👁</button>
+          </div>
+          <div data-error-for="regPasswordConfirm" class="text-t-red text-[10px] font-mono mt-1 min-h-[14px]"></div>
+        </div>
+
+        <div id="registerFormError" class="hidden text-xs px-3 py-2 border animate-fadein font-mono"></div>
+
+        <button type="submit" id="registerSubmit"
+          class="w-full bg-t-green/10 border border-t-green/40 text-t-green text-sm font-mono py-3 px-4
+                 hover:bg-t-green/20 hover:border-t-green/70 transition-all duration-200
+                 hover:shadow-[0_0_12px_rgba(0,255,135,0.15)] active:scale-[0.99] tracking-widest uppercase
+                 disabled:opacity-50 disabled:cursor-not-allowed">
+          <span data-btn-label>+ Créer mon compte</span>
+          <span data-btn-spinner class="hidden">⏳ Création…</span>
+        </button>
+      </div>
+
+      <div class="text-center text-t-faint text-xs font-mono mt-5 pt-4 border-t border-t-border">
+        Déjà un compte ?
+        <a href="#login" onclick="navigate('login'); return false;"
+          class="text-t-green hover:underline ml-1">Se connecter →</a>
+      </div>
+    </form>
+
+    <div class="mt-4 text-center text-t-muted text-xs opacity-50 font-mono">🔒 La clé privée ne quitte jamais ce navigateur</div>
   </div>
 </div>
 

@@ -86,9 +86,82 @@ function showToast(msg, type = 'success') {
   toastT = setTimeout(() => el.classList.add('hidden'), 3500);
 }
 
-// ── Auth feedback ─────────────────────────────────────────────────────────────
-function showAuthError(msg, type = 'error') {
-  const el = document.getElementById('authError');
+// ── Router ────────────────────────────────────────────────────────────────────
+const VIEWS = ['home', 'login', 'register', 'app'];
+
+function navigate(view, opts = {}) {
+  if (!VIEWS.includes(view)) view = 'home';
+  // Don't allow visiting auth views when logged in
+  if (state.token && state.username && view !== 'app') view = 'app';
+  // Don't allow app view without login
+  if (view === 'app' && !(state.token && state.username)) view = 'home';
+
+  // Hide all views
+  const els = {
+    home:     document.getElementById('viewHome'),
+    login:    document.getElementById('viewLogin'),
+    register: document.getElementById('viewRegister'),
+    app:      document.getElementById('chatApp'),
+  };
+  Object.entries(els).forEach(([k, el]) => {
+    if (!el) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex', 'flex-col');
+  });
+
+  const target = els[view];
+  if (target) {
+    target.classList.remove('hidden');
+    target.classList.add(view === 'app' ? 'flex' : 'flex');
+    if (view === 'app') target.classList.add('flex-col');
+    else if (view === 'home') target.classList.add('flex-col');
+  }
+
+  if (!opts.skipHash) {
+    const newHash = `#${view}`;
+    if (window.location.hash !== newHash) {
+      history.pushState({ view }, '', newHash);
+    }
+  }
+
+  // Focus first input on auth views
+  if (view === 'login')    setTimeout(() => document.getElementById('loginUsername')?.focus(), 50);
+  if (view === 'register') setTimeout(() => document.getElementById('regUsername')?.focus(), 50);
+}
+window.navigate = navigate;
+
+window.addEventListener('hashchange', () => {
+  const v = (window.location.hash || '#home').slice(1);
+  navigate(v, { skipHash: true });
+});
+window.addEventListener('popstate', () => {
+  const v = (window.location.hash || '#home').slice(1);
+  navigate(v, { skipHash: true });
+});
+
+// ── Form helpers ──────────────────────────────────────────────────────────────
+function setFieldError(inputId, msg) {
+  const input = document.getElementById(inputId);
+  const errEl = document.querySelector(`[data-error-for="${inputId}"]`);
+  if (errEl) errEl.textContent = msg || '';
+  if (input) {
+    if (msg) input.classList.add('border-t-red/60');
+    else     input.classList.remove('border-t-red/60');
+  }
+}
+
+function clearFormErrors(formId) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.querySelectorAll('[data-error-for]').forEach(el => (el.textContent = ''));
+  form.querySelectorAll('input').forEach(i => i.classList.remove('border-t-red/60'));
+  const general = form.querySelector('[id$="FormError"]');
+  if (general) { general.classList.add('hidden'); general.textContent = ''; }
+}
+
+function showFormError(formId, msg, type = 'error') {
+  const el = document.querySelector(`#${formId} [id$="FormError"]`) || document.getElementById(`${formId.replace('Form','')}FormError`);
+  if (!el) return;
   el.textContent = msg;
   el.classList.remove('hidden');
   const isErr = type === 'error';
@@ -96,10 +169,49 @@ function showAuthError(msg, type = 'error') {
   el.style.borderColor = isErr ? 'rgba(255,71,87,0.3)' : 'rgba(0,255,135,0.3)';
   el.style.background  = isErr ? 'rgba(255,71,87,0.05)' : 'rgba(0,255,135,0.05)';
 }
-function clearAuthError() {
-  const el = document.getElementById('authError');
-  el.classList.add('hidden');
-  el.textContent = '';
+
+function setSubmittingState(btnId, submitting) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = submitting;
+  const label   = btn.querySelector('[data-btn-label]');
+  const spinner = btn.querySelector('[data-btn-spinner]');
+  if (label)   label.classList.toggle('hidden',   submitting);
+  if (spinner) spinner.classList.toggle('hidden', !submitting);
+}
+
+const USERNAME_RE = /^[a-zA-Z0-9_.\-]+$/;
+function validateUsername(v) {
+  if (!v) return 'Username requis.';
+  if (v.length < 3)  return 'Au moins 3 caractères.';
+  if (v.length > 50) return 'Maximum 50 caractères.';
+  if (!USERNAME_RE.test(v)) return 'Lettres, chiffres, _ . - uniquement.';
+  return '';
+}
+function validatePassword(v) {
+  if (!v) return 'Mot de passe requis.';
+  if (v.length < 6)   return 'Au moins 6 caractères.';
+  if (v.length > 128) return 'Maximum 128 caractères.';
+  return '';
+}
+
+// Password strength: 0-100
+function passwordStrength(p) {
+  if (!p) return { score: 0, label: '—', color: '#2a5940' };
+  let score = 0;
+  if (p.length >= 6)  score += 20;
+  if (p.length >= 10) score += 20;
+  if (p.length >= 14) score += 15;
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) score += 15;
+  if (/[0-9]/.test(p)) score += 15;
+  if (/[^A-Za-z0-9]/.test(p)) score += 15;
+  score = Math.min(score, 100);
+  let label, color;
+  if (score < 30)      { label = 'faible';  color = '#ff4757'; }
+  else if (score < 60) { label = 'moyen';   color = '#ffb347'; }
+  else if (score < 85) { label = 'bon';     color = '#45d4fa'; }
+  else                 { label = 'excellent'; color = '#00ff87'; }
+  return { score, label, color };
 }
 
 // ── Byte helpers ──────────────────────────────────────────────────────────────
@@ -246,50 +358,102 @@ function renderAvatar(containerEl, avatar, fallbackChar, bgClass = 'bg-t-green/8
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-async function doRegister() {
-  clearAuthError();
-  const username = document.getElementById('authUsername').value.trim();
-  const password = document.getElementById('authPassword').value;
-  if (!username || !password) { showAuthError('Remplis tous les champs.'); return; }
+async function doLoginCore(username, password) {
+  const form = new FormData();
+  form.append('username', username);
+  form.append('password', password);
+  const res = await fetch(`${API}/login`, { method: 'POST', body: form });
+  if (!res.ok) {
+    const data = await safeJson(res);
+    const err = new Error(data.detail || 'Identifiants incorrects.');
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  state.token       = data.access_token;
+  state.username    = username;
+  state.avatar      = data.avatar || null;
+  state.pubKeyCache = {};
+  localStorage.setItem('token',    state.token);
+  localStorage.setItem('username', username);
+  if (state.avatar) localStorage.setItem('avatar', state.avatar);
+  else              localStorage.removeItem('avatar');
+  await initCrypto();
+  await showApp();
+  navigate('app');
+}
+
+async function handleLoginSubmit(e) {
+  if (e) e.preventDefault();
+  clearFormErrors('loginForm');
+
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  let hasError = false;
+  if (!username) { setFieldError('loginUsername', 'Username requis.'); hasError = true; }
+  if (!password) { setFieldError('loginPassword', 'Mot de passe requis.'); hasError = true; }
+  if (hasError) return;
+
+  setSubmittingState('loginSubmit', true);
+  try {
+    await doLoginCore(username, password);
+  } catch (e) {
+    if (e?.status === 429)      showFormError('loginForm', 'Trop de tentatives. Réessaie dans une minute.');
+    else if (e?.status === 401) showFormError('loginForm', 'Identifiants incorrects.');
+    else if (e?.message)        showFormError('loginForm', e.message);
+    else                        showFormError('loginForm', 'Serveur inaccessible.');
+  } finally {
+    setSubmittingState('loginSubmit', false);
+  }
+}
+
+async function handleRegisterSubmit(e) {
+  if (e) e.preventDefault();
+  clearFormErrors('registerForm');
+
+  const username = document.getElementById('regUsername').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const confirm  = document.getElementById('regPasswordConfirm').value;
+
+  let hasError = false;
+  const uErr = validateUsername(username);
+  if (uErr) { setFieldError('regUsername', uErr); hasError = true; }
+  const pErr = validatePassword(password);
+  if (pErr) { setFieldError('regPassword', pErr); hasError = true; }
+  if (!confirm) {
+    setFieldError('regPasswordConfirm', 'Confirme le mot de passe.'); hasError = true;
+  } else if (password !== confirm) {
+    setFieldError('regPasswordConfirm', 'Les mots de passe ne correspondent pas.'); hasError = true;
+  }
+  if (hasError) return;
+
+  setSubmittingState('registerSubmit', true);
   try {
     const res = await fetch(`${API}/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
+      body: JSON.stringify({ username, password }),
     });
-    if (res.ok) { showAuthError('Compte créé. Connecte-toi.', 'success'); return; }
-    const data = await safeJson(res);
-    showAuthError(data.detail || 'Erreur serveur.');
-  } catch (_) { showAuthError('Serveur inaccessible.'); }
-}
-
-async function doLogin() {
-  clearAuthError();
-  const username = document.getElementById('authUsername').value.trim();
-  const password = document.getElementById('authPassword').value;
-  if (!username || !password) { showAuthError('Remplis tous les champs.'); return; }
-  try {
-    const form = new FormData();
-    form.append('username', username);
-    form.append('password', password);
-    const res = await fetch(`${API}/login`, { method: 'POST', body: form });
     if (!res.ok) {
       const data = await safeJson(res);
-      showAuthError(data.detail || 'Identifiants incorrects.');
+      if (res.status === 400 && /pris/i.test(data.detail || '')) {
+        setFieldError('regUsername', data.detail);
+      } else if (res.status === 429) {
+        showFormError('registerForm', 'Trop de tentatives. Réessaie dans une minute.');
+      } else {
+        showFormError('registerForm', data.detail || 'Erreur lors de l\'inscription.');
+      }
       return;
     }
-    const data       = await res.json();
-    state.token      = data.access_token;
-    state.username   = username;
-    state.avatar     = data.avatar || null;
-    state.pubKeyCache = {};
-    localStorage.setItem('token',    state.token);
-    localStorage.setItem('username', username);
-    if (state.avatar) localStorage.setItem('avatar', state.avatar);
-    else              localStorage.removeItem('avatar');
-    await initCrypto();
-    await showApp();
-  } catch (_) { showAuthError('Serveur inaccessible.'); }
+    // Auto-login on success
+    showFormError('registerForm', 'Compte créé — connexion en cours…', 'success');
+    await doLoginCore(username, password);
+  } catch (_) {
+    showFormError('registerForm', 'Serveur inaccessible.');
+  } finally {
+    setSubmittingState('registerSubmit', false);
+  }
 }
 
 async function initCrypto() {
@@ -357,17 +521,17 @@ function doLogout() {
     unreadCounts: {},
   };
 
-  document.getElementById('chatApp').classList.add('hidden');
-  document.getElementById('chatApp').classList.remove('flex');
-  document.getElementById('authScreen').classList.remove('hidden');
-  clearAuthError();
+  navigate('home');
 }
 
 // ── App bootstrap ─────────────────────────────────────────────────────────────
 async function showApp() {
-  document.getElementById('authScreen').classList.add('hidden');
-  document.getElementById('chatApp').classList.remove('hidden');
-  document.getElementById('chatApp').classList.add('flex');
+  document.getElementById('viewHome')?.classList.add('hidden');
+  document.getElementById('viewLogin')?.classList.add('hidden');
+  document.getElementById('viewRegister')?.classList.add('hidden');
+  const chat = document.getElementById('chatApp');
+  chat.classList.remove('hidden');
+  chat.classList.add('flex', 'flex-col');
   document.getElementById('currentUserLabel').textContent = state.username;
 
   const topAvatar = document.getElementById('topbarAvatar');
@@ -1537,15 +1701,67 @@ function autoResize(el) {
   el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
 }
 
-// ── Auto-login ────────────────────────────────────────────────────────────────
+// ── Bootstrap: wire forms + initial route ─────────────────────────────────────
+function bootAuth() {
+  // Form submit handlers
+  document.getElementById('loginForm')?.addEventListener('submit', handleLoginSubmit);
+  document.getElementById('registerForm')?.addEventListener('submit', handleRegisterSubmit);
+
+  // Show/hide password toggles
+  document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-toggle-password');
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const isPw = input.type === 'password';
+      input.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? '🙈' : '👁';
+    });
+  });
+
+  // Live password strength on register
+  const pwIn = document.getElementById('regPassword');
+  if (pwIn) {
+    pwIn.addEventListener('input', () => {
+      const { score, label, color } = passwordStrength(pwIn.value);
+      const bar = document.getElementById('pwStrengthBar');
+      const lbl = document.getElementById('pwStrengthLabel');
+      if (bar) {
+        bar.style.width = `${score}%`;
+        bar.style.background = color;
+      }
+      if (lbl) {
+        lbl.textContent = label;
+        lbl.style.color = color;
+      }
+    });
+  }
+
+  // Clear field errors on input
+  ['loginUsername','loginPassword','regUsername','regPassword','regPasswordConfirm']
+    .forEach(id => {
+      document.getElementById(id)?.addEventListener('input', () => setFieldError(id, ''));
+    });
+}
+
+// ── Auto-login + initial route ────────────────────────────────────────────────
+bootAuth();
+const _initialHash = (window.location.hash || '#home').slice(1);
+
 if (state.token && state.username) {
-  document.getElementById('authScreen').classList.add('hidden');
-  initCrypto().then(showApp).catch(() => doLogout());
+  // Has session → boot the app, route to #app
+  initCrypto()
+    .then(() => { showApp(); navigate('app'); })
+    .catch(() => doLogout());
+} else {
+  // No session → route to whatever the URL says (default home)
+  navigate(VIEWS.includes(_initialHash) ? _initialHash : 'home');
 }
 
 // ── Global exports ────────────────────────────────────────────────────────────
 Object.assign(window, {
-  doRegister, doLogin, doLogout,
+  navigate, doLogout,
+  handleLoginSubmit, handleRegisterSubmit,
   loadContacts, filterContacts,
   sendMessage, autoResize, sendMedia,
   onMessageInput,
