@@ -1,0 +1,17 @@
+{
+  "name": "secure-chat-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node ./scripts/ensure-rollup-binary.mjs",
+    "prebuild": "node ./scripts/ensure-rollup-binary.mjs",
+    "prepreview": "node ./scripts/ensure-rollup-binary.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}

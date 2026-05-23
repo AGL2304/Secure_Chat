@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureChat — E2E Encrypted</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          mono:    ['JetBrains Mono', 'monospace'],
+          display: ['Syne', 'sans-serif'],
+        },
+        colors: {
+          t: {
+            bg:      '#050a08',
+            surface: '#080f0c',
+            panel:   '#0c1510',
+            border:  '#0f2318',
+            hover:   '#0e1f17',
+            green:   '#00ff87',
+            dim:     '#00c96a',
+            muted:   '#2a5940',
+            text:    '#c8f0d8',
+            faint:   '#4a7a5a',
+            amber:   '#ffb347',
+            red:     '#ff4757',
+            blue:    '#45d4fa',
+          }
+        },
+        animation: {
+          'scan':     'scan 10s linear infinite',
+          'blink':    'blink 1s step-end infinite',
+          'pulseg':   'pulseg 2s ease-in-out infinite',
+          'fadein':   'fadein 0.3s ease-out',
+          'slideup':  'slideup 0.25s ease-out',
+          'lockbeat': 'lockbeat 3s ease-in-out infinite',
+          'modalin':  'modalin 0.2s ease-out',
+        },
+        keyframes: {
+          scan:     { '0%': { transform: 'translateY(-100%)' }, '100%': { transform: 'translateY(100vh)' } },
+          blink:    { '0%,100%': { opacity: '1' }, '50%': { opacity: '0' } },
+          pulseg:   { '0%,100%': { boxShadow: '0 0 4px rgba(0,255,135,0.3)' }, '50%': { boxShadow: '0 0 14px rgba(0,255,135,0.7)' } },
+          fadein:   { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+          slideup:  { from: { opacity: '0', transform: 'translateY(14px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+          lockbeat: { '0%,100%': { opacity: '0.4', transform: 'scale(1)' }, '50%': { opacity: '1', transform: 'scale(1.12)' } },
+          modalin:  { from: { opacity: '0', transform: 'scale(0.96)' }, to: { opacity: '1', transform: 'scale(1)' } },
+        }
+      }
+    }
+  }
+</script>
+<style>
+  *{box-sizing:border-box}
+  body{background:#050a08;font-family:'JetBrains Mono',monospace;overflow:hidden}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);pointer-events:none;z-index:9999}
+  .scan-beam{position:fixed;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,255,135,0.06),transparent);animation:scan 10s linear infinite;pointer-events:none;z-index:9998;top:0}
+  ::-webkit-scrollbar{width:3px}
+  ::-webkit-scrollbar-track{background:#050a08}
+  ::-webkit-scrollbar-thumb{background:#0f2318;border-radius:2px}
+  ::-webkit-scrollbar-thumb:hover{background:#00c96a}
+  .cursor::after{content:'▋';animation:blink 1s step-end infinite;color:#00ff87}
+  .msg-sent{background:linear-gradient(135deg,#052e16,#064e28);border:1px solid rgba(0,255,135,0.14);border-bottom-right-radius:2px!important}
+  .msg-recv{background:linear-gradient(135deg,#0c1510,#0e1f17);border:1px solid rgba(0,255,135,0.06);border-bottom-left-radius:2px!important}
+  .hex-bg{background-image:radial-gradient(circle,rgba(0,255,135,0.025) 1px,transparent 1px);background-size:24px 24px}
+  .clip-hex{clip-path:polygon(0 15%,15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%)}
+  .clip-card{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+  .glow-input:focus{outline:none;border-color:rgba(0,255,135,0.4)!important;box-shadow:0 0 0 1px rgba(0,255,135,0.08),0 0 18px rgba(0,255,135,0.04)}
+  .contact-active{background:linear-gradient(90deg,rgba(0,255,135,0.07) 0%,transparent 100%)!important;border-left:2px solid #00ff87!important}
+  .badge-shimmer{background:linear-gradient(90deg,#00ff87,#00c96a,#00ff87);background-size:200% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .modal-animate{animation:modalin 0.2s ease-out}
+  /* Drag-over highlight */
+  .drag-over{border-color:rgba(0,255,135,0.6)!important;background:rgba(0,255,135,0.04)!important}
+  /* Show delete button on message hover */
+  .group:hover .group-hover\:flex{display:flex!important}
+</style>
+</head>
+<body class="text-t-text h-screen flex flex-col">
+
+<div class="scan-beam"></div>
+
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                  AUTH SCREEN                     ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="authScreen" class="flex-1 flex items-center justify-center hex-bg min-h-screen relative">
+
+  <div class="fixed top-4 left-4 text-t-muted text-xs opacity-40">SYS:SECURE_COMM_v1.2</div>
+  <div class="fixed top-4 right-4 text-t-muted text-xs opacity-40" id="authClock"></div>
+  <div class="fixed bottom-4 left-4 text-t-muted text-xs opacity-40">CRYPTO:ECDH_P256+AES256GCM</div>
+  <div class="fixed bottom-4 right-4 text-t-muted text-xs opacity-40">STATUS:READY</div>
+
+  <div class="w-full max-w-md px-4 animate-slideup">
+    <div class="text-center mb-10">
+      <div class="inline-flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 border border-t-green/30 flex items-center justify-center text-xl clip-hex bg-t-panel">🔐</div>
+        <span class="font-display font-extrabold text-3xl tracking-tight">Secure<span class="text-t-green">Chat</span></span>
+      </div>
+      <div class="text-t-faint text-xs tracking-widest uppercase mb-2">End-to-End Encrypted Messaging</div>
+      <div class="flex items-center justify-center gap-2 text-t-muted text-xs">
+        <span class="w-1.5 h-1.5 bg-t-green rounded-full animate-pulseg inline-block"></span>
+        ECDH P-256 · AES-256-GCM · JWT
+      </div>
+    </div>
+
+    <div class="border border-t-border bg-t-surface p-8 relative clip-card">
+      <div class="absolute top-0 right-0 w-4 h-4 border-t border-r border-t-green/40"></div>
+      <div class="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-t-green/40"></div>
+
+      <div class="flex items-center gap-2 mb-6 pb-4 border-b border-t-border">
+        <div class="flex gap-1.5">
+          <div class="w-2.5 h-2.5 rounded-full bg-t-red/60"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-t-amber/60"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-t-green/60"></div>
+        </div>
+        <span class="text-t-faint text-xs ml-2">auth@secure-chat:~$</span>
+        <span class="text-t-green text-xs cursor">login</span>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>username</label>
+          <input id="authUsername" type="text" placeholder="alice" autocomplete="off"
+            class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 placeholder-t-muted/40 glow-input transition-all duration-200">
+        </div>
+        <div>
+          <label class="block text-t-faint text-xs mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>password</label>
+          <input id="authPassword" type="password" placeholder="••••••••••••"
+            onkeydown="if(event.key==='Enter') doLogin()"
+            class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 placeholder-t-muted/40 glow-input transition-all duration-200">
+        </div>
+
+        <div id="authError" class="hidden text-xs px-3 py-2 border animate-fadein font-mono"></div>
+
+        <div class="space-y-2 pt-2">
+          <button onclick="doLogin()"
+            class="w-full bg-t-green/10 border border-t-green/40 text-t-green text-sm font-mono py-3 px-4
+                   hover:bg-t-green/20 hover:border-t-green/70 transition-all duration-200
+                   hover:shadow-[0_0_12px_rgba(0,255,135,0.15)] active:scale-[0.99] tracking-widest uppercase">
+            ▶ Connexion
+          </button>
+          <button onclick="doRegister()"
+            class="w-full bg-transparent border border-t-border text-t-faint text-sm font-mono py-3 px-4
+                   hover:border-t-muted hover:text-t-text transition-all duration-200 tracking-widest uppercase">
+            + Créer un compte
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-4 text-center text-t-muted text-xs opacity-40">La clé privée ne quitte jamais ce navigateur</div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                   CHAT APP                       ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="chatApp" class="hidden flex-col h-screen">
+
+  <!-- TOPBAR -->
+  <header class="flex items-center px-4 py-2.5 border-b border-t-border bg-t-surface flex-shrink-0 gap-4">
+    <button id="sidebarToggle" type="button" onclick="toggleSidebar()"
+      class="md:hidden text-t-faint hover:text-t-green text-lg font-mono px-2 py-0.5 border border-t-border
+             transition-colors duration-200" aria-label="Menu">≡</button>
+    <div class="flex items-center gap-2.5">
+      <span class="font-display font-bold text-base">🔐 Secure<span class="text-t-green">Chat</span></span>
+      <span class="hidden sm:inline text-t-muted text-xs border border-t-border px-1.5 py-0.5 tracking-widest font-mono">E2E</span>
+    </div>
+    <div class="hidden md:flex items-center gap-3 text-xs font-mono text-t-faint">
+      <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-t-green rounded-full animate-pulseg"></span>ECDH P-256</div>
+      <span class="text-t-border">│</span>
+      <span>AES-256-GCM</span>
+      <span class="text-t-border">│</span>
+      <span>HKDF-SHA256</span>
+    </div>
+    <div class="ml-auto flex items-center gap-3">
+      <!-- Current user + avatar + profile button -->
+      <button onclick="openProfileModal()"
+        class="flex items-center gap-2 text-xs font-mono hover:opacity-80 transition-opacity group"
+        title="Modifier le profil">
+        <div id="topbarAvatar"
+          class="w-7 h-7 flex items-center justify-center text-xs font-display font-bold text-t-bg bg-t-green/80 clip-hex overflow-hidden flex-shrink-0 group-hover:ring-1 group-hover:ring-t-green/50 transition-all">
+        </div>
+        <span class="text-t-faint" id="currentUserLabel">—</span>
+        <span class="text-t-muted text-[10px] font-mono group-hover:text-t-green transition-colors">[⚙]</span>
+      </button>
+      <button onclick="doLogout()"
+        class="text-t-muted text-xs border border-t-border px-3 py-1.5 font-mono
+               hover:border-t-red/50 hover:text-t-red transition-all duration-200">[EXIT]</button>
+    </div>
+  </header>
+
+  <!-- BODY -->
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- Mobile sidebar overlay -->
+    <div id="sidebarOverlay" onclick="toggleSidebar(false)"
+      class="hidden md:hidden fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] transition-opacity"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar"
+      class="w-64 md:static absolute left-0 top-0 bottom-0 z-40 flex-shrink-0 border-r border-t-border bg-t-surface flex flex-col
+             transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+      <div class="px-4 py-3 border-b border-t-border flex items-center justify-between">
+        <span class="text-t-faint text-xs uppercase tracking-widest font-mono">Contacts</span>
+        <button onclick="loadContacts()" class="text-t-muted text-xs hover:text-t-green transition-colors font-mono">[↻]</button>
+      </div>
+
+      <div class="px-3 py-2 border-b border-t-border">
+        <div class="flex items-center gap-2 bg-t-bg border border-t-border px-3 py-1.5">
+          <span class="text-t-muted text-xs">/</span>
+          <input id="contactSearch" type="text" placeholder="filter..."
+            oninput="filterContacts(this.value)"
+            class="bg-transparent text-t-text text-xs flex-1 outline-none placeholder-t-muted/40 font-mono">
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto" id="contactsList">
+        <div class="flex items-center justify-center h-24 text-t-muted text-xs font-mono">Chargement...</div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-t-border">
+        <div class="text-xs font-mono">
+          <div class="text-t-faint mb-1 uppercase tracking-widest text-[10px]">Crypto Status</div>
+          <div id="cryptoStatus" class="text-t-green">● Clés générées</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+
+      <!-- Placeholder -->
+      <div id="chatPlaceholder" class="flex-1 flex items-center justify-center hex-bg">
+        <div class="text-center animate-fadein">
+          <div class="text-5xl mb-6 animate-lockbeat">🔒</div>
+          <div class="font-display text-xl text-t-text mb-2">Sélectionne un contact</div>
+          <div class="text-t-faint text-xs font-mono max-w-xs leading-relaxed">
+            Les messages sont chiffrés localement<br>avant transmission. Zero-knowledge.
+          </div>
+          <div class="mt-5 flex items-center justify-center gap-2 text-t-muted text-xs font-mono">
+            <div class="w-1 h-1 bg-t-green/40 rounded-full"></div>
+            <span>zero-knowledge architecture</span>
+            <div class="w-1 h-1 bg-t-green/40 rounded-full"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active chat -->
+      <div id="chatView" class="hidden flex-1 flex-col overflow-hidden">
+
+        <!-- Chat header -->
+        <div class="flex items-center px-5 py-3 border-b border-t-border bg-t-surface flex-shrink-0">
+          <div class="flex items-center gap-3 flex-1">
+            <div class="relative flex-shrink-0">
+              <div id="chatAvatar"
+                class="w-9 h-9 flex items-center justify-center text-sm font-display font-bold text-t-bg bg-t-green/80 clip-hex overflow-hidden">
+              </div>
+              <div class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-t-green rounded-full border-2 border-t-surface"></div>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="chatTitle" class="font-display font-semibold text-t-text text-sm">—</span>
+                <span id="chatKeyStatus" class="text-t-green text-xs font-mono">🔑</span>
+              </div>
+              <div id="chatSubtitle" class="text-t-muted text-xs font-mono">—</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span class="text-t-muted">cipher:</span>
+            <span class="badge-shimmer font-semibold">AES-256-GCM</span>
+          </div>
+        </div>
+
+        <!-- Messages — also handles image drag & drop -->
+        <div class="flex-1 relative overflow-hidden flex flex-col">
+          <div id="messagesList"
+            class="flex-1 overflow-y-auto px-5 py-4 space-y-3 hex-bg transition-all duration-150"
+            style="scroll-behavior:smooth"
+            ondragover="event.preventDefault(); this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="this.classList.remove('drag-over'); const f=event.dataTransfer.files[0]; if(f) sendMedia(f); event.preventDefault();">
+          </div>
+
+          <!-- Floating scroll-to-bottom button -->
+          <button id="scrollDownBtn" onclick="scrollBottom()" type="button"
+            class="hidden absolute bottom-4 right-5 z-10 w-10 h-10 rounded-full
+                   bg-t-panel border border-t-green/40 text-t-green
+                   hover:bg-t-green/15 hover:border-t-green/70
+                   transition-all duration-200 shadow-[0_0_20px_rgba(0,255,135,0.15)]
+                   flex items-center justify-center font-mono text-lg active:scale-95">
+            ↓
+          </button>
+        </div>
+
+        <!-- Input bar -->
+        <div class="px-4 py-3 border-t border-t-border bg-t-surface flex-shrink-0 relative">
+          <div class="flex items-center gap-2 mb-2 text-xs font-mono text-t-muted">
+            <span class="text-t-green">$</span>
+            <span>compose_message</span>
+            <span class="text-t-border">—</span>
+            <span class="text-t-faint">chiffrement automatique activé</span>
+          </div>
+
+          <div class="flex gap-2 items-end">
+
+            <!-- Emoji button -->
+            <button id="emojiBtn" type="button"
+              onclick="toggleEmojiPicker()"
+              title="Emojis"
+              class="flex-shrink-0 h-[46px] w-[40px] flex items-center justify-center
+                     bg-t-bg border border-t-border text-lg
+                     hover:border-t-green/40 hover:bg-t-hover
+                     transition-all duration-200 disabled:opacity-30"
+              disabled>
+              😊
+            </button>
+
+            <!-- Media / image button + hidden file input -->
+            <button id="mediaBtn" type="button"
+              onclick="document.getElementById('mediaFileInput').click()"
+              title="Envoyer une image"
+              class="flex-shrink-0 h-[46px] w-[40px] flex items-center justify-center
+                     bg-t-bg border border-t-border text-base font-mono text-t-faint
+                     hover:border-t-green/40 hover:text-t-green hover:bg-t-hover
+                     transition-all duration-200 disabled:opacity-30"
+              disabled>
+              📎
+            </button>
+            <input id="mediaFileInput" type="file" accept="image/*" class="hidden"
+              onchange="if(this.files[0]) sendMedia(this.files[0]); this.value=''">
+
+            <!-- Voice note button -->
+            <button id="voiceBtn" type="button"
+              onclick="toggleVoiceRecording()"
+              title="Note vocale"
+              class="flex-shrink-0 h-[46px] w-[40px] flex items-center justify-center
+                     bg-t-bg border border-t-border text-base font-mono text-t-faint
+                     hover:border-t-green/40 hover:text-t-green hover:bg-t-hover
+                     transition-all duration-200 disabled:opacity-30"
+              disabled>
+              🎙️
+            </button>
+            <!-- Recording timer (hidden by default) -->
+            <span id="voiceTimer"
+              class="hidden text-t-red text-xs font-mono flex-shrink-0 animate-pulse w-8 text-center">
+              0:00
+            </span>
+
+            <!-- Text area -->
+            <div class="flex-1 relative">
+              <textarea id="messageInput" rows="1" placeholder="Écris ton message… ou glisse une image ici"
+                oninput="onMessageInput()"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+                class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-3 pr-10
+                       resize-none font-mono placeholder-t-muted/40 glow-input transition-all duration-200
+                       min-h-[46px] max-h-32"></textarea>
+              <span class="absolute right-3 bottom-3 text-t-muted text-xs animate-lockbeat">🔐</span>
+            </div>
+
+            <!-- Send button -->
+            <button onclick="sendMessage()" id="sendBtn"
+              class="flex-shrink-0 h-[46px] px-5 bg-t-green/10 border border-t-green/40 text-t-green
+                     text-xs font-mono uppercase tracking-widest
+                     hover:bg-t-green/20 hover:border-t-green/70
+                     hover:shadow-[0_0_12px_rgba(0,255,135,0.15)]
+                     transition-all duration-200 active:scale-95 disabled:opacity-40"
+              disabled>
+              SEND ▶
+            </button>
+          </div>
+
+          <div class="mt-1.5 text-t-muted text-xs font-mono opacity-50">Enter pour envoyer · Shift+Enter nouvelle ligne · Glisser une image · 🎙️ maintenir pour noter</div>
+
+          <!-- Emoji picker popup -->
+          <div id="emojiPicker"
+            class="hidden absolute bottom-full left-4 mb-2 z-40
+                   bg-t-panel border border-t-border shadow-2xl
+                   w-80 max-h-64 overflow-y-auto p-3 animate-fadein">
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                PROFILE MODAL                     ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="profileModal"
+  class="hidden fixed inset-0 z-50 items-center justify-center"
+  style="background:rgba(5,10,8,0.85);backdrop-filter:blur(4px)">
+
+  <div class="modal-animate w-full max-w-lg mx-4 bg-t-panel border border-t-border relative clip-card overflow-y-auto max-h-[90vh]">
+    <!-- Corner decorations -->
+    <div class="absolute top-0 right-0 w-4 h-4 border-t border-r border-t-green/40"></div>
+    <div class="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-t-green/40"></div>
+
+    <!-- Modal header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-t-border">
+      <div class="flex items-center gap-3">
+        <div class="flex gap-1.5">
+          <div class="w-2 h-2 rounded-full bg-t-red/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-amber/60"></div>
+          <div class="w-2 h-2 rounded-full bg-t-green/60"></div>
+        </div>
+        <span class="text-t-faint text-xs font-mono tracking-widest uppercase">profile@secure-chat:~$</span>
+        <span class="text-t-green text-xs font-mono cursor">settings</span>
+      </div>
+      <button onclick="closeProfileModal()"
+        class="text-t-muted text-xs font-mono hover:text-t-red transition-colors">[✕ CLOSE]</button>
+    </div>
+
+    <div class="px-6 py-5 space-y-7">
+
+      <!-- ── Avatar section ──────────────────────────────── -->
+      <section>
+        <div class="text-t-green text-xs uppercase tracking-widest font-mono mb-4 flex items-center gap-2">
+          <span>▸</span><span>Avatar</span>
+        </div>
+
+        <div class="flex items-start gap-5">
+          <!-- Preview -->
+          <div id="avatarPreview"
+            class="w-16 h-16 flex items-center justify-center text-2xl font-display font-bold text-t-bg bg-t-green/80 clip-hex overflow-hidden flex-shrink-0">
+          </div>
+
+          <div class="flex-1 space-y-3">
+            <!-- Upload image -->
+            <div>
+              <label class="text-t-faint text-[10px] uppercase tracking-widest block mb-1.5">Photo de profil</label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div class="bg-t-bg border border-t-border text-t-faint text-xs font-mono px-3 py-2
+                            hover:border-t-green/40 hover:text-t-green transition-all duration-200 whitespace-nowrap">
+                  📁 Choisir une image
+                </div>
+                <span class="text-t-muted text-xs font-mono">JPG / PNG / WebP · max ~1.8 Mo</span>
+                <input type="file" accept="image/*" class="hidden"
+                  onchange="if(this.files[0]) handleAvatarImageUpload(this.files[0]); this.value=''">
+              </label>
+            </div>
+
+            <!-- Emoji avatar -->
+            <div>
+              <label class="text-t-faint text-[10px] uppercase tracking-widest block mb-1.5">Ou choisis un emoji</label>
+              <button onclick="buildAvatarEmojiPicker(); document.getElementById('avatarEmojiPickerWrap').classList.toggle('hidden')"
+                class="text-xs font-mono bg-t-bg border border-t-border px-3 py-1.5
+                       hover:border-t-green/40 hover:text-t-green transition-all duration-200 text-t-faint">
+                🎨 Afficher les emojis
+              </button>
+              <div id="avatarEmojiPickerWrap" class="hidden mt-2 p-2 bg-t-bg border border-t-border">
+                <div id="avatarEmojiPicker"></div>
+              </div>
+            </div>
+
+            <div id="profileAvatarMsg" class="text-xs font-mono text-t-faint min-h-[16px]"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="border-t border-t-border"></div>
+
+      <!-- ── Username section ────────────────────────────── -->
+      <section>
+        <div class="text-t-green text-xs uppercase tracking-widest font-mono mb-4 flex items-center gap-2">
+          <span>▸</span><span>Changer de username</span>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-t-faint text-[10px] mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>nouveau username</label>
+            <input id="profileNewUsername" type="text" autocomplete="off"
+              placeholder="nouveau_nom"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-2.5 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+          </div>
+          <div>
+            <label class="block text-t-faint text-[10px] mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>mot de passe actuel</label>
+            <input id="profileCurrentPwForUsername" type="password"
+              placeholder="confirmation requise"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-2.5 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+          </div>
+          <div id="profileUsernameMsg" class="text-xs font-mono text-t-faint min-h-[16px]"></div>
+          <button onclick="saveUsername()"
+            class="bg-t-green/10 border border-t-green/40 text-t-green text-xs font-mono px-4 py-2
+                   hover:bg-t-green/20 hover:border-t-green/60 transition-all duration-200 tracking-widest uppercase">
+            ▶ Enregistrer le username
+          </button>
+        </div>
+      </section>
+
+      <div class="border-t border-t-border"></div>
+
+      <!-- ── Password section ────────────────────────────── -->
+      <section>
+        <div class="text-t-green text-xs uppercase tracking-widest font-mono mb-4 flex items-center gap-2">
+          <span>▸</span><span>Changer de mot de passe</span>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-t-faint text-[10px] mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>mot de passe actuel</label>
+            <input id="profileCurrentPw" type="password" placeholder="••••••••••••"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-2.5 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+          </div>
+          <div>
+            <label class="block text-t-faint text-[10px] mb-1.5 uppercase tracking-widest"><span class="text-t-green mr-1">$</span>nouveau mot de passe</label>
+            <input id="profileNewPw" type="password" placeholder="minimum 6 caractères"
+              class="w-full bg-t-bg border border-t-border text-t-text text-sm px-4 py-2.5 placeholder-t-muted/40 glow-input transition-all duration-200 font-mono">
+          </div>
+          <div id="profilePasswordMsg" class="text-xs font-mono text-t-faint min-h-[16px]"></div>
+          <button onclick="savePassword()"
+            class="bg-t-green/10 border border-t-green/40 text-t-green text-xs font-mono px-4 py-2
+                   hover:bg-t-green/20 hover:border-t-green/60 transition-all duration-200 tracking-widest uppercase">
+            ▶ Enregistrer le mot de passe
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════════════╗ -->
+<!-- ║                    TOAST                         ║ -->
+<!-- ╚══════════════════════════════════════════════════╝ -->
+<div id="toast" class="fixed bottom-5 right-5 hidden z-50 animate-slideup">
+  <div id="toastInner" class="bg-t-panel border border-t-green/30 px-4 py-3 text-sm font-mono text-t-text max-w-xs">
+    <div class="flex items-center gap-2">
+      <span id="toastIcon">●</span>
+      <span id="toastMsg"></span>
+    </div>
+  </div>
+</div>
+
+<script src="/src/main.js"></script>
+</body>
+</html>

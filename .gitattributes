@@ -1,0 +1,28 @@
+# Normalize all text files to LF in the repo; Git checks out with the OS default.
+* text=auto eol=lf
+
+# Force LF for scripts that MUST stay LF (shell, Docker, etc.)
+*.sh        text eol=lf
+*.bash      text eol=lf
+Dockerfile  text eol=lf
+*.dockerfile text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+
+# Windows-only scripts
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+# Binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.ico       binary
+*.webp      binary
+*.pdf       binary
+*.docx      binary
+*.db        binary
+*.sqlite    binary
+*.sqlite3   binary

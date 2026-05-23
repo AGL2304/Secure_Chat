@@ -1,0 +1,62 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+.pytest_cache/
+.coverage
+.tox/
+htmlcov/
+
+# Virtual envs (root + backend) — they contain WSL/broken symlinks
+venv/
+.venv/
+env/
+backend/venv/
+backend/.venv/
+
+# ── Node / Vite ───────────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+.npm/
+*.log
+npm-debug.log*
+
+# ── Databases (local data) ────────────────────────────────────────────────────
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+backend/secure_chat.db
+
+# ── Env / secrets ─────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# ── IDE / OS ──────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.claude/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Backups / temp ────────────────────────────────────────────────────────────
+*.bak
+*.tmp
+*.orig
+.py-version.tmp
+.py-err.tmp
+.pytest.out
+start-backend-only.bat
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# (keep Dockerfiles + docker-compose.yml tracked)
